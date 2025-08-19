@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Shared Sum Tracker (Firebase)</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 400px;
+      margin: 50px auto;
+      padding: 20px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      text-align: center;
+    }
+    input[type="number"] {
+      width: 80%;
+      padding: 8px;
+      font-size: 16px;
+      margin-bottom: 10px;
+    }
+    button {
+      padding: 10px 20px;
+      font-size: 16px;
+      cursor: pointer;
+      margin-top: 15px;
+    }
+    #sumDisplay {
+      margin-top: 20px;
+      font-weight: bold;
+      font-size: 18px;
+    }
+  </style>
+</head>
+<body>
+  <h2>Enter a Number</h2>
+  <input type="number" id="numberInput" placeholder="Enter a number" />
+  <br />
+  <button id="addButton">Add Number</button>
+  <div id="sumDisplay">Sum: 0</div>
+  <button id="refreshButton" style="background-color: #f44336; color: white;">
+    Clear Sum
+  </button>
+
+  <!-- Firebase SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+  <script>
+    // TODO: Replace this config with your Firebase project config from Firebase Console
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+      databaseURL: "https://YOUR_PROJECT_ID-default-rtdb.firebaseio.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT_ID.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+
+    // Initialize Firebase
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    const sumRef = db.ref('sharedSum');
+
+    const numberInput = document.getElementById('numberInput');
+    const addButton = document.getElementById('addButton');
+    const refreshButton = document.getElementById('refreshButton');
+    const sumDisplay = document.getElementById('sumDisplay');
+
+    // Listen for real-time sum updates
+    sumRef.on('value', (snapshot) => {
+      const val = snapshot.val();
+      sumDisplay.textContent = 'Sum: ' + (val || 0);
+    });
+
+    addButton.addEventListener('click', () => {
+      const value = Number(numberInput.value);
+      if (isNaN(value)) {
+        alert('Please enter a valid number!');
+        return;
+      }
+
+      // Use transaction to safely update sum in concurrent scenarios
+      sumRef.transaction(currentSum => {
+        return (currentSum || 0) + value;
+      });
+
+      numberInput.value = '';
+      numberInput.focus();
+    });
+
+    refreshButton.addEventListener('click', () => {
+      if (confirm('Are you sure you want to clear the sum?')) {
+        sumRef.set(0);
+      }
+    });
+  </script>
+</body>
+</html>
